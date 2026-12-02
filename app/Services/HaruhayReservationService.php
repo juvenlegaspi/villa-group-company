@@ -51,6 +51,7 @@ class HaruhayReservationService
             $this->event($reservation, 'requested', 'Monthly reservation requested. No room is held until staff approval.');
             app(HaruhayReservationAlertService::class)->notify($reservation);
             app(HaruhayTrackingSmsService::class)->enqueue($reservation, $secret);
+            app(HaruhayReservationEmailService::class)->enqueue($reservation);
 
             return $reservation;
         }, 3);
