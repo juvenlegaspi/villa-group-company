@@ -28,3 +28,4 @@ Schedule::command('haruhay:send-billing-notifications')->everyMinute()->withoutO
 Schedule::command('haruhay:send-collection-notifications')->everyMinute()->withoutOverlapping();
 Schedule::command('haruhay:due-reminders')->dailyAt('09:00')->timezone('Asia/Manila')->withoutOverlapping();
 Schedule::command('haruhay:send-tracking-codes')->everyMinute()->withoutOverlapping();
+Schedule::command('haruhay:send-reservation-emails')->everyMinute()->withoutOverlapping();

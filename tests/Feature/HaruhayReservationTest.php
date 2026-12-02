@@ -72,6 +72,7 @@ class HaruhayReservationTest extends TestCase
         $this->assertDatabaseCount('haruhay_online_reservations', 1);
         $this->assertDatabaseCount('notifications', 1);
         $this->assertDatabaseCount('haruhay_tracking_sms', 1);
+        $this->assertDatabaseCount('haruhay_reservation_emails', 1);
         $this->assertDatabaseCount('haruhay_tenants', 0);
         $this->assertSame(3, $unit->fresh()->available_slots);
         $this->assertSame($r->starts_on->copy()->addMonthsNoOverflow(3)->subDay()->toDateString(), $r->ends_on->toDateString());
@@ -423,12 +424,48 @@ class HaruhayReservationTest extends TestCase
         $this->assertDatabaseCount('haruhay_online_reservations', 0);
         $this->assertDatabaseCount('haruhay_tracking_sms', 0);
     }
+
     public function test_public_request_rejects_a_room_from_another_selected_property(): void
     {
         [, $unit] = $this->room();
         $this->postJson(route('public.haruhay.reservations.store'), $this->payload($unit, ['property_id' => $unit->property_id + 100]))
             ->assertUnprocessable()->assertJsonValidationErrors('property_id');
         $this->assertSame(0, HaruhayReservation::count());
+    }
+
+    public function test_reservation_email_is_sent_once_with_tracking_instructions_and_no_private_code(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        config(['mail.default' => 'smtp', 'haruhay_notifications.reservation_email_enabled' => true]);
+        [, $unit] = $this->room();
+        $payload = $this->payload($unit);
+        $reservation = $this->submit($payload);
+        $this->submit($payload);
+        \Illuminate\Support\Facades\Mail::assertNothingSent();
+        $service = app(\App\Services\HaruhayReservationEmailService::class);
+        $this->assertSame(1, $service->sendPending());
+        $this->assertSame(0, $service->sendPending());
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\HaruhayReservationReceived::class, function ($mail) use ($reservation, $payload) {
+            $html = $mail->render();
+            $this->assertStringContainsString($reservation->reference, $html);
+            $this->assertStringContainsString('https://haruhayspace.com/track', $html);
+            $this->assertStringContainsString('not yet confirmed', $html);
+            $this->assertStringNotContainsString($payload['tracking_token'], $html);
+
+            return $mail->hasTo('applicant@example.com');
+        });
+        $this->assertDatabaseHas('haruhay_reservation_emails', ['reservation_id' => $reservation->id, 'status' => 'Submitted']);
+    }
+
+    public function test_log_mail_transport_does_not_mark_reservation_email_as_sent(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        config(['mail.default' => 'log']);
+        [, $unit] = $this->room();
+        $reservation = $this->submit($this->payload($unit));
+        app(\App\Services\HaruhayReservationEmailService::class)->sendPending();
+        $this->assertDatabaseHas('haruhay_reservation_emails', ['reservation_id' => $reservation->id, 'status' => 'Blocked']);
+        \Illuminate\Support\Facades\Mail::assertNothingSent();
     }
 
     public function test_public_request_accepts_matching_property_and_preserves_room_link(): void
@@ -438,5 +475,4 @@ class HaruhayReservationTest extends TestCase
         $this->assertSame($unit->id, $reservation->unit_id);
         $this->assertSame($unit->property_id, $reservation->unit->property_id);
     }
-
 }

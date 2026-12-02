@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'reservation_email_enabled' => env('HARUHAY_RESERVATION_EMAIL_ENABLED', true),
+    'website_url' => env('HARUHAY_WEBSITE_URL', 'https://haruhayspace.com'),
     'email_enabled' => env('HARUHAY_BILL_EMAIL_ENABLED', true),
     'sms_enabled' => env('HARUHAY_BILL_SMS_ENABLED', true),
     'receipt_email_enabled' => env('HARUHAY_RECEIPT_EMAIL_ENABLED', true),
