@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    window.initializeVsliLiveMap = function ({ tracks: initialTracks = [], liveFleetUrl, weatherUrl }) {
+    window.initializeVsliLiveMap = function ({ tracks: initialTracks = [], liveFleetUrl, weatherUrl, onSessionExpired = null }) {
         const mapElement = document.getElementById('executive-fleet-map');
         if (!mapElement) return;
 
@@ -21,8 +21,29 @@
         let tracks = Array.isArray(initialTracks) ? initialTracks : [];
         let currentMapMode = 'active';
         let liveRefreshRunning = false;
+        let lastSuccessfulSync = null;
         const weatherByVoyage = new Map();
         const weatherRequests = new Map();
+
+        const fetchJson = async (url) => {
+            const controller = typeof AbortController === 'undefined' ? null : new AbortController();
+            let timeout;
+            try {
+                return await Promise.race([
+                    (async () => {
+                        const response = await fetch(url, { cache: 'no-store', credentials: 'same-origin', signal: controller?.signal, headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+                        if (response.status === 401 || response.status === 419) onSessionExpired?.();
+                        if (!response.ok) throw new Error('Live data request failed');
+                        return await response.json();
+                    })(),
+                    new Promise((resolve, reject) => {
+                        timeout = window.setTimeout(() => { controller?.abort(); reject(new Error('Live request timed out')); }, 12000);
+                    }),
+                ]);
+            } finally {
+                window.clearTimeout(timeout);
+            }
+        };
 
         const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, (character) => ({
             '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;'
@@ -150,9 +171,7 @@
                         const url = new URL(weatherUrl, window.location.origin);
                         url.searchParams.set('lat', point[1]);
                         url.searchParams.set('lng', point[0]);
-                        const response = await fetch(url, { cache: 'no-store', credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
-                        if (!response.ok) throw new Error('Weather request failed');
-                        return await response.json();
+                        return await fetchJson(url);
                     } catch (error) {
                         return { available: false };
                     }
@@ -351,14 +370,14 @@
                 liveRefreshRunning = true;
                 if (liveSync) liveSync.textContent = 'Checking vessel updates...';
                 try {
-                    const response = await fetch(liveFleetUrl, { cache: 'no-store', credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
-                    if (!response.ok) throw new Error('Live data request failed');
-                    const payload = await response.json();
+                    const payload = await fetchJson(liveFleetUrl);
+                    if (!Array.isArray(payload.tracks)) throw new Error('Invalid live fleet data');
                     rebuildMap(payload.tracks);
                     showMapMode(currentMapMode, false);
-                    if (liveSync) liveSync.textContent = `Live - synced ${new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit', second: '2-digit' }).format(new Date())}`;
+                    lastSuccessfulSync = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit', second: '2-digit' }).format(new Date());
+                    if (liveSync) liveSync.textContent = `Live - synced ${lastSuccessfulSync}`;
                 } catch (error) {
-                    if (liveSync) liveSync.textContent = 'Connection interrupted - retrying';
+                    if (liveSync) liveSync.textContent = `Connection interrupted - retrying${lastSuccessfulSync ? ' | Last sync: ' + lastSuccessfulSync : ''}`;
                 } finally {
                     liveRefreshRunning = false;
                 }
@@ -377,13 +396,21 @@
                 window.setTimeout(() => map.invalidateSize(), 100);
             });
             fullscreenButton?.addEventListener('click', async () => {
-                if (document.fullscreenElement) await document.exitFullscreen();
-                else if (mapSection?.requestFullscreen) await mapSection.requestFullscreen();
-                else mapSection?.classList.toggle('is-monitor-fullscreen');
+                try {
+                    if (document.fullscreenElement) await document.exitFullscreen();
+                    else if (mapSection?.requestFullscreen) await mapSection.requestFullscreen();
+                    else mapSection?.classList.toggle('is-monitor-fullscreen');
+                } catch (error) {
+                    mapSection?.classList.toggle('is-monitor-fullscreen');
+                }
                 window.setTimeout(() => map.invalidateSize(), 150);
             });
             document.addEventListener('fullscreenchange', () => window.setTimeout(() => map.invalidateSize(), 150));
             document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshLiveFleet(); });
+            window.addEventListener('online', refreshLiveFleet);
+            window.addEventListener('offline', () => {
+                if (liveSync) liveSync.textContent = `Offline - waiting for connection${lastSuccessfulSync ? ' | Last sync: ' + lastSuccessfulSync : ''}`;
+            });
             rebuildMap(tracks);
             showMapMode('active');
             updateClock();

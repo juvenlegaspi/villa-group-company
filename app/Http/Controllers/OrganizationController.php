@@ -93,7 +93,7 @@ class OrganizationController extends Controller
         if ($departmentName === 'inventory and warehouse' && $code === 'inventory-manager') array_push($permissions, 'yatira.assets.create', 'yatira.assets.update', 'yatira.assets.dispose');
         if ($departmentName === 'equipment and maintenance' && $code === 'maintenance-manager') $permissions[] = 'yatira.assets.update';
         if ($departmentName === 'inventory and warehouse' && in_array($code, ['inventory-manager', 'warehouse-staff'], true)) $permissions[] = 'yatira.consumables.manage';
-        return array_values(array_unique($permissions));
+        return array_values(array_unique([...$permissions, ...\App\Services\YatiraEquipmentPermissions::forPosition($departmentName, $code)]));
     }
 
     private function jmvPermissionsFor(string $code): array

@@ -114,6 +114,9 @@ Route::middleware(['auth', 'active'])->group(function (): void {
 
         Route::middleware('division:Villa shipping Lines')->group(function (): void {
             Route::prefix('shipping')->group(function (): void {
+                Route::get('/tv-map', [\App\Http\Controllers\ShippingTvController::class, 'map'])->name('shipping.tv.map');
+                Route::get('/tv-map/feed', [\App\Http\Controllers\ShippingTvController::class, 'feed'])->name('shipping.tv.feed');
+                Route::get('/tv-map/weather', [\App\Http\Controllers\ShippingTvController::class, 'weather'])->middleware('throttle:120,1')->name('shipping.tv.weather');
                 Route::get('/dashboard', [DashboardController::class, 'shippingDashboard'])
                     ->middleware('admin')
                     ->name('shipping.dashboard');
@@ -250,6 +253,17 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::middleware('division:Yatira')->group(function (): void {
             Route::prefix('yatira')->group(function (): void {
                 Route::get('/applications', [YatiraWorkspaceController::class, 'applications'])->name('yatira.applications');
+                Route::prefix('equipment')->name('yatira.equipment.')->controller(\App\Http\Controllers\YatiraEquipmentController::class)->group(function (): void {
+                    Route::get('/', 'index')->name('dashboard');
+                    Route::get('/list', 'listing')->name('index');
+                    Route::post('/', 'store')->name('store');
+                    Route::get('/export/{format}', 'exportEquipment')->whereIn('format', ['pdf', 'xlsx'])->name('export');
+                    Route::get('/{equipment}/export/{format}', 'exportUtilization')->whereIn('format', ['pdf', 'xlsx'])->name('logs.export');
+                    Route::get('/{equipment}', 'show')->name('show');
+                    Route::put('/{equipment}', 'update')->name('update');
+                    Route::post('/{equipment}/logs', 'storeLog')->name('logs.store');
+                    Route::get('/{equipment}/logs/{log}/document', 'document')->name('logs.document');
+                });
                 Route::get('/sales', [YatiraSalesController::class, 'index'])->name('yatira.sales.index');
                 Route::post('/sales', [YatiraSalesController::class, 'store'])->name('yatira.sales.store');
                 Route::get('/sales/criteria', [YatiraSalesController::class, 'criteria'])->name('yatira.sales.criteria');

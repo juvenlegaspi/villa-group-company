@@ -446,6 +446,11 @@
             @elseif ($isYatiraApplications)
                 <a class="app-nav-link active" href="{{ route('yatira.applications') }}" title="Applications"><i class="bi bi-grid"></i><span>Applications</span></a>
             @elseif ($isYatiraArea)
+                @if(request()->routeIs('yatira.equipment.*'))
+                <a class="app-nav-link {{ request()->routeIs('yatira.equipment.dashboard') ? 'active' : '' }}" href="{{ route('yatira.equipment.dashboard') }}"><i class="bi bi-speedometer2"></i><span>Utilization Dashboard</span></a>
+                <a class="app-nav-link {{ !request()->routeIs('yatira.equipment.dashboard') ? 'active' : '' }}" href="{{ route('yatira.equipment.index') }}"><i class="bi bi-truck"></i><span>Equipment / Vehicles</span></a>
+                <a class="app-nav-link" href="{{ route('yatira.applications') }}"><i class="bi bi-grid"></i><span>Applications</span></a>
+                @else
                 @if($currentUser->hasPermission('yatira.suppliers.view'))
                 <a class="app-nav-link {{ request()->routeIs('suppliers.*') ? 'active' : '' }}" href="{{ route('suppliers.index') }}" title="Suppliers"><i class="bi bi-buildings"></i><span>Suppliers</span></a>
                 @endif
@@ -457,6 +462,7 @@
                 @endif
                 @if($currentUser->hasPermission('yatira.sales.view'))
                 <a class="app-nav-link {{ request()->routeIs('yatira.sales.*') ? 'active' : '' }}" href="{{ route('yatira.sales.index') }}" title="Sales Monitoring"><i class="bi bi-graph-up-arrow"></i><span>Sales Monitoring</span></a>
+                @endif
                 @endif
             @elseif ($isJmvApplications)
                 <a class="app-nav-link active" href="{{ route('jmv.applications') }}" title="Applications"><i class="bi bi-grid"></i><span>Applications</span></a>

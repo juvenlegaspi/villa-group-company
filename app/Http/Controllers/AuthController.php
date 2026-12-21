@@ -44,14 +44,17 @@ class AuthController extends Controller
         }
 
         RateLimiter::clear($throttleKey);
-        Auth::login($user, $request->boolean('remember'));
+        if ($user->is_shipping_tv) {
+            Auth::guard()->setRememberDuration(60 * 24 * 30);
+        }
+        Auth::login($user, $user->is_shipping_tv || $request->boolean('remember'));
         $request->session()->regenerate();
 
         if ((int) $user->must_change_password === 1) {
             return redirect('/change-password');
         }
 
-        return redirect()->route($user->isAdmin() ? 'dashboard' : 'companies');
+        return redirect()->route($user->is_shipping_tv ? 'shipping.tv.map' : ($user->isAdmin() ? 'dashboard' : 'companies'));
     }
 
     public function logout(Request $request)
@@ -75,7 +78,7 @@ class AuthController extends Controller
             'must_change_password' => 0,
         ]);
 
-        return redirect()->route($user->isAdmin() ? 'dashboard' : 'companies')
+        return redirect()->route($user->is_shipping_tv ? 'shipping.tv.map' : ($user->isAdmin() ? 'dashboard' : 'companies'))
             ->with('success', 'Password updated successfully.');
     }
 

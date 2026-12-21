@@ -55,6 +55,7 @@ class User extends Authenticatable
             'is_admin' => 'boolean',
             'must_change_password' => 'boolean',
             'status' => 'boolean',
+            'is_shipping_tv' => 'boolean',
         ];
     }
 

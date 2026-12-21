@@ -542,7 +542,7 @@ class DashboardController extends Controller
         ];
     }
 
-    private function shippingVoyageTracks()
+    protected function shippingVoyageTracks()
     {
         return VoyageLogHeader::query()
             ->with([

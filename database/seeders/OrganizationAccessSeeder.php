@@ -110,6 +110,7 @@ class OrganizationAccessSeeder extends Seeder
         }
         $this->ensureJmvInventoryDefaults();
         app(\App\Services\CompanyFixedAssetPermissions::class)->sync();
+        app(\App\Services\YatiraEquipmentPermissions::class)->sync();
     }
 
     private function ensureJmvDailyProductionPermissions(): void

@@ -16,6 +16,16 @@
         $canSales = auth()->user()->hasPermission('yatira.sales.view');
     @endphp
     <div class="mx-auto grid max-w-6xl grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        @if(auth()->user()->isSystemAdministrator() || auth()->user()->hasPermission('yatira.equipment.view'))
+        <a href="{{ route('yatira.equipment.dashboard') }}" class="group flex min-h-28 items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 text-slate-800 no-underline shadow-sm transition hover:-translate-y-1 hover:border-amber-400 hover:shadow-lg">
+            <span class="grid h-13 w-13 shrink-0 place-items-center rounded-2xl bg-amber-50 text-2xl text-amber-700"><i class="bi bi-truck"></i></span>
+            <div>
+                <h2 class="m-0 text-sm font-extrabold uppercase text-villa-900">Equipment and Vehicle</h2>
+                <p class="mb-0 mt-1 text-xs leading-5 text-slate-500">Equipment and vehicle records, utilization monitoring and refuel logs.</p>
+                <span class="mt-1 block text-xs font-bold uppercase text-amber-700">Open workspace &rarr;</span>
+            </div>
+        </a>
+        @endif
         @if($canSuppliers)
         <a class="group flex min-h-28 items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 text-slate-800 no-underline shadow-sm transition hover:-translate-y-1 hover:border-amber-400 hover:shadow-lg" href="{{ route('suppliers.index') }}"><span class="grid h-13 w-13 shrink-0 place-items-center rounded-2xl bg-amber-50 text-2xl text-amber-700"><i class="bi bi-buildings"></i></span><span><span class="block text-sm font-extrabold uppercase text-villa-900">Supplier Management</span><span class="mt-1 block text-xs leading-5 text-slate-500">Supplier profiles, commercial terms, contacts and audit history.</span></span></a>
         @endif
