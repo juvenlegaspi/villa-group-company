@@ -12,7 +12,8 @@ class YatiraEquipmentPermissions
             return [];
         }
         $permissions = ['yatira.equipment.view'];
-        if (in_array(strtolower($department), ['equipment and maintenance', 'project operations'], true) && in_array($code, ['maintenance-manager', 'project-manager', 'site-supervisor'], true)) {
+        if ((strtolower($department) === 'equipment and maintenance' && $code === 'equipment-supervisor')
+            || (in_array(strtolower($department), ['equipment and maintenance', 'project operations'], true) && in_array($code, ['maintenance-manager', 'project-manager', 'site-supervisor'], true))) {
             $permissions[] = 'yatira.equipment.manage';
         }
 

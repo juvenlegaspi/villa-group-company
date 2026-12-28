@@ -28,7 +28,7 @@ class OrganizationAccessSeeder extends Seeder
                 'Sales and Business Development' => [['Sales Manager', 'manager'], ['Sales Agent', 'staff']],
                 'Project Operations' => [['Project Manager', 'manager'], ['Project Coordinator', 'staff'], ['Site Supervisor', 'staff']],
                 'Engineering' => [['Engineering Manager', 'manager'], ['Civil Engineer', 'staff'], ['Project Engineer', 'staff']],
-                'Equipment and Maintenance' => [['Maintenance Manager', 'manager'], ['Equipment Technician', 'staff']],
+                'Equipment and Maintenance' => [['Maintenance Manager', 'manager'], ['Equipment Supervisor', 'staff'], ['Equipment Technician', 'staff']],
                 'Safety and Compliance' => [['Safety Manager', 'manager'], ['Safety Officer', 'staff']],
                 'Procurement' => [['Procurement Manager', 'manager'], ['Purchaser', 'purchaser']],
                 'Inventory and Warehouse' => [['Inventory Manager', 'manager'], ['Warehouse Staff', 'staff']],

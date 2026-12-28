@@ -82,6 +82,28 @@ class YatiraEquipmentTest extends TestCase
         return YatiraEquipment::create([...$this->payload(), 'division_id' => $user->division_id, 'created_by' => $user->id]);
     }
 
+    public function test_equipment_supervisor_can_manage_units_and_utilization_without_admin_access(): void
+    {
+        $staff = $this->user('Yatira', false);
+        $department = DB::table('departments')->where('division_id', $staff->division_id)->where('name', 'Equipment and Maintenance')->value('id');
+        $position = DB::table('positions')->where('division_id', $staff->division_id)->where('department_id', $department)->where('code', 'equipment-supervisor')->sole();
+        $staff->update(['department_id' => $department, 'position_id' => $position->id]);
+        $staff = $staff->fresh();
+        $this->assertFalse($staff->isSystemAdministrator());
+        $this->assertTrue($staff->hasPermission('yatira.equipment.view'));
+        $this->assertTrue($staff->hasPermission('yatira.equipment.manage'));
+        $this->actingAs($staff)->get(route('yatira.equipment.index'))->assertOk()->assertSee('Add Equipment / Vehicle');
+        $this->post(route('yatira.equipment.store'), $this->payload())->assertSessionHasNoErrors()->assertRedirect();
+        $unit = YatiraEquipment::where('created_by', $staff->id)->sole();
+        $this->put(route('yatira.equipment.update', $unit), [...$this->payload(), 'brand' => 'Supervisor update'])->assertSessionHasNoErrors();
+        $this->assertSame('Supervisor update', $unit->fresh()->brand);
+        $this->post(route('yatira.equipment.logs.store', $unit), $this->logPayload())->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('yatira_equipment_logs', ['equipment_id' => $unit->id, 'created_by' => $staff->id]);
+        $migration = require database_path('migrations/2026_12_28_000001_add_yatira_equipment_supervisor.php');
+        $migration->up();
+        $this->assertSame(1, DB::table('positions')->where('division_id', $staff->division_id)->where('department_id', $department)->where('code', 'equipment-supervisor')->count());
+    }
+
     private function payload(): array
     {
         return ['kind' => 'Equipment', 'equipment_type' => 'Excavator', 'name' => 'Crawler Excavator', 'unit_code' => 'CE-01', 'acquisition_cost' => 3400000, 'hourly_rate' => 2300, 'budget_fuel_per_hour' => 14, 'monthly_capacity_hours' => 208, 'status' => 'Active'];
